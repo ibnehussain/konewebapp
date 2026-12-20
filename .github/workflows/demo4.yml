@@ -1,4 +1,4 @@
-name: Module 04 - Triggers, Jobs and Expressions
+name: Module 04 - Triggers, Jobs and Expressions LLab
 
 on:
   push:
