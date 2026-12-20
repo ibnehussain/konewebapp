@@ -1,0 +1,32 @@
+# 1. Display name shown in the Actions tab
+name: Hello Actions
+
+# 2. The event(s) that start the workflow
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:        # also allow a manual run
+
+# 3. Jobs: each runs on its own runner
+jobs:
+  greet:                    # job id (used by "needs")
+    name: Say hello         # display name (optional)
+    runs-on: ubuntu-latest  # which runner
+    steps:                  # steps run in order
+      - name: Print a message       # a step that runs a shell command
+        run: echo "Hello from GitHub Actions"
+
+      - name: Check out the code    # a step that uses an action
+        uses: actions/checkout@v7
+
+      - name: List the files        # a step that runs another command
+        run: ls -la
+
+      - name: Display GitHub Actions environment variables
+        run: printenv | grep GITHUB
+
+      - name: Display runner environment variables
+        run: printenv | grep RUNNER
+
+      - name: Display all environment variables
+        run: printenv
