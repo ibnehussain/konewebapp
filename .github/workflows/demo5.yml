@@ -1,0 +1,66 @@
+name: Module 05 - Continuous Integration
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test:
+    name: Build and test (.NET)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6.0.2
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: |
+            nuget-${{ runner.os }}-
+
+      - name: Restore dependencies
+        run: dotnet restore Demoappaz204.sln
+
+      - name: Build Release
+        run: dotnet build Demoappaz204.sln --configuration Release --no-restore
+
+      - name: Run xUnit integration tests
+        run: dotnet test Demoappaz204.Tests/Demoappaz204.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=test-results.trx" --results-directory TestResults --verbosity normal
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results
+          path: TestResults/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Publish application
+        run: dotnet publish Demoappaz204/Demoappaz204.csproj --configuration Release --no-build --no-restore --output publish-output
+
+      - name: Upload publish artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: web-app-${{ github.run_number }}
+          path: publish-output/
+          retention-days: 14
+          if-no-files-found: error
