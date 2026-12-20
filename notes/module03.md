@@ -367,7 +367,6 @@ Open your repository and select **Actions**.
 | **Run list** | One row per **workflow run**: status icon, title (often the commit message, or the `run-name`), workflow name, branch, who triggered it and when, and how long it took |
 | **Filters** | Filter by branch, actor, event or status, and search by name |
 | **Run workflow** button | Appears for workflows that have `workflow_dispatch` |
-| **Banners** | Messages such as "This workflow does not exist on the default branch" or an invalid-workflow error |
 
 ### Run status
 

@@ -1,0 +1,12 @@
+name: Starter Pipeline #Worflow name
+
+on: push #trigger- Event(when push is done on main/master branch)
+
+jobs: 
+  test:
+    runs-on: ubuntu-latest #runner
+    steps:
+      - name: Hello World Command
+        run: echo "Hello World!" > demo.txt
+        # use run to execute shell commands directly on the runner
+      - run: cat demo.txt
