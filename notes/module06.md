@@ -49,7 +49,7 @@ Secrets and variables can be defined at three levels.
 flowchart TD
     O[Organisation level<br/>shared by selected repositories] --> R[Repository level<br/>all workflows in one repository]
     R --> E[Environment level<br/>only jobs that use that environment]
-    E --> J[A job reads ${{ secrets.NAME }}]
+    E --> J[A job reads secrets.NAME]
     O -. lowest priority .-> J
     E -. highest priority .-> J
 ```

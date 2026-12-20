@@ -1,0 +1,180 @@
+name: Module 06 - Deploy to AWS Elastic Beanstalk
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, test and package once
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version-label: ${{ steps.label.outputs.version-label }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6.0.2
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore dependencies
+        run: dotnet restore Demoappaz204.sln
+
+      - name: Build Release
+        run: dotnet build Demoappaz204.sln --configuration Release --no-restore
+
+      - name: Run xUnit tests
+        run: dotnet test Demoappaz204.Tests/Demoappaz204.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=test-results.trx" --results-directory TestResults --verbosity normal
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ github.run_number }}
+          path: TestResults/
+          retention-days: 14
+          if-no-files-found: warn
+
+      - name: Publish application
+        run: dotnet publish Demoappaz204/Demoappaz204.csproj --configuration Release --no-build --no-restore --output publish
+
+      - name: Create deployment bundle
+        run: |
+          cd publish
+          zip -r ../app.zip .
+
+      - name: Create version label
+        id: label
+        run: printf 'version-label=%s\n' "${GITHUB_SHA::7}-${GITHUB_RUN_NUMBER}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload deployment bundle
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-bundle
+          path: app.zip
+          if-no-files-found: error
+          retention-days: 30
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: staging
+      url: ${{ vars.APP_URL }}
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      EB_APPLICATION: ${{ vars.EB_APPLICATION }}
+      EB_ENVIRONMENT: ${{ vars.EB_ENVIRONMENT }}
+      EB_BUCKET: ${{ vars.EB_BUCKET }}
+      APP_URL: ${{ vars.APP_URL }}
+      VERSION_LABEL: ${{ needs.build.outputs.version-label }}
+    steps:
+      - name: Download deployment bundle
+        uses: actions/download-artifact@v8
+        with:
+          name: app-bundle
+
+      - name: Get temporary AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Upload bundle to S3
+        run: aws s3 cp app.zip "s3://${EB_BUCKET}/${EB_APPLICATION}/${VERSION_LABEL}.zip"
+
+      - name: Register Elastic Beanstalk application version
+        run: |
+          aws elasticbeanstalk create-application-version \
+            --application-name "$EB_APPLICATION" \
+            --version-label "$VERSION_LABEL" \
+            --description "Commit ${GITHUB_SHA}, run ${GITHUB_RUN_NUMBER}" \
+            --source-bundle "S3Bucket=${EB_BUCKET},S3Key=${EB_APPLICATION}/${VERSION_LABEL}.zip"
+
+      - name: Deploy version to staging
+        run: |
+          aws elasticbeanstalk update-environment \
+            --environment-name "$EB_ENVIRONMENT" \
+            --version-label "$VERSION_LABEL"
+
+      - name: Wait for staging update
+        run: aws elasticbeanstalk wait environment-updated --application-name "$EB_APPLICATION" --environment-names "$EB_ENVIRONMENT"
+
+      - name: Check staging health
+        run: |
+          health=$(aws elasticbeanstalk describe-environments \
+            --environment-names "$EB_ENVIRONMENT" \
+            --query 'Environments[0].Health' --output text)
+          echo "Staging health: $health"
+          if [ "$health" = "Red" ]; then
+            echo "::error::Staging environment is unhealthy"
+            exit 1
+          fi
+
+      - name: Smoke test staging
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors "$APP_URL"
+
+  deploy-production:
+    name: Deploy to production
+    needs: [ build, deploy-staging ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: ${{ vars.APP_URL }}
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      EB_APPLICATION: ${{ vars.EB_APPLICATION }}
+      EB_ENVIRONMENT: ${{ vars.EB_ENVIRONMENT }}
+      APP_URL: ${{ vars.APP_URL }}
+      VERSION_LABEL: ${{ needs.build.outputs.version-label }}
+    steps:
+      - name: Get temporary AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Deploy version to production
+        run: |
+          aws elasticbeanstalk update-environment \
+            --environment-name "$EB_ENVIRONMENT" \
+            --version-label "$VERSION_LABEL"
+
+      - name: Wait for production update
+        run: aws elasticbeanstalk wait environment-updated --application-name "$EB_APPLICATION" --environment-names "$EB_ENVIRONMENT"
+
+      - name: Check production health
+        run: |
+          health=$(aws elasticbeanstalk describe-environments \
+            --environment-names "$EB_ENVIRONMENT" \
+            --query 'Environments[0].Health' --output text)
+          echo "Production health: $health"
+          if [ "$health" = "Red" ]; then
+            echo "::error::Production environment is unhealthy"
+            exit 1
+          fi
+
+      - name: Smoke test production
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 10 --retry-all-errors "$APP_URL"
