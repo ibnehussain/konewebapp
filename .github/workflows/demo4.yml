@@ -1,0 +1,99 @@
+name: Module 04 - Triggers, Jobs and Expressions
+
+on:
+  push:
+    branches: [ master ]
+    paths:
+      - 'Demoappaz204/**'
+      - 'Demoappaz204.sln'
+      - '.github/workflows/demo4.yml'
+  pull_request:
+    branches: [ master ]
+    paths:
+      - 'Demoappaz204/**'
+      - 'Demoappaz204.sln'
+      - '.github/workflows/demo4.yml'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Why are you running this demo?
+        type: string
+        required: false
+        default: Manual demo run
+  schedule:
+    - cron: '30 3 * * 1'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
+
+jobs:
+  show-context:
+    name: Show trigger context
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      event-name: ${{ steps.context.outputs.event-name }}
+    steps:
+      - name: Show event and safely handle manual input
+        id: context
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          RUN_REASON: ${{ inputs.reason }}
+        run: |
+          echo "Event: $EVENT_NAME"
+          echo "Ref: $REF_NAME"
+          echo "Reason: ${RUN_REASON:-not supplied}"
+          printf 'event-name=%s\n' "$EVENT_NAME" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build with .NET ${{ matrix.dotnet-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        dotnet-version: [ '8.0.x', '9.0.x' ]
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6.0.2
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: ${{ matrix.dotnet-version }}
+
+      - name: Show SDK and runner context
+        run: |
+          dotnet --version
+          echo "Runner OS: $RUNNER_OS"
+
+      - name: Build the solution
+        run: dotnet build Demoappaz204.sln --configuration Release
+
+      - name: Conditional step for .NET 9
+        if: matrix.dotnet-version == '9.0.x'
+        run: echo "This step runs only in the .NET 9 matrix job"
+
+  summarize:
+    name: Summarize successful run
+    needs: [ show-context, build ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the upstream job output
+        env:
+          TRIGGER_EVENT: ${{ needs.show-context.outputs.event-name }}
+        run: echo "The $TRIGGER_EVENT run passed both SDK builds"
+
+  report-failure:
+    name: Report failed build
+    needs: [ show-context, build ]
+    if: ${{ failure() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Explain the failure status
+        run: echo "At least one required job failed; inspect its logs above."

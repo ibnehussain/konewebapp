@@ -22,11 +22,11 @@ jobs:
       - name: List the files        # a step that runs another command
         run: ls -la
 
-      - name: Display GitHub Actions environment variables
+      - name: Display GitHub Actions environment variables # shows environment variables related to GitHub Actions
         run: printenv | grep GITHUB
 
-      - name: Display runner environment variables
+      - name: Display runner environment variables # shows environment variables related to the runner
         run: printenv | grep RUNNER
 
-      - name: Display all environment variables
+      - name: Display all environment variables # shows all environment variables available in the runner environment
         run: printenv
