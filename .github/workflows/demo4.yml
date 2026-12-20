@@ -16,10 +16,10 @@ on:
   workflow_dispatch:
     inputs:
       reason:
-        description: Why are you running this demo?
+        description: Why are you running this workflow?
         type: string
         required: false
-        default: Manual demo run
+        default: Manual workflow run
   schedule:
     - cron: '30 3 * * 1'
 
