@@ -2,13 +2,13 @@ name: Module 04 - Triggers, Jobs and Expressions LLab
 
 on:
   push:
-    branches: [ master ]
+    branches: [ main ]
     paths:
       - 'Demoappaz204/**'
       - 'Demoappaz204.sln'
       - '.github/workflows/demo4.yml'
   pull_request:
-    branches: [ master ]
+    branches: [ main ]
     paths:
       - 'Demoappaz204/**'
       - 'Demoappaz204.sln'
