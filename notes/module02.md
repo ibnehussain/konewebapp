@@ -174,15 +174,14 @@ On github.com you can attach repositories, files, issues and pull requests as co
 
 ### An example conversation
 
-> **You:** (select the `IndexModel` class) `/explain`
+> **You:** Open Demopappaz204/Pages/Index.cshtml.cs file and prompt `/explain`
 >
 > **Copilot:** Explains what the class and its constructor do.
 >
 > **You:** `What happens if the logger is null? Show me a unit test for that. Use xUnit.`
 >
 > **Copilot:** Suggests a test.
->
-> **You:** `Make the test name follow the pattern Method_Scenario_ExpectedResult.`
+
 
 Each message builds on the previous one. Treat chat as a conversation you steer, not a one-shot question.
 
