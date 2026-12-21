@@ -1,9 +1,9 @@
-name: Starter Pipeline #Worflow name
+name: Starter Pipeline #Worflow name is optional
 
 on: push #trigger- Event(when push is done on main/master branch)
 
 jobs: 
-  test:
+  testkone:
     runs-on: ubuntu-latest #runner
     steps:
       - name: Hello World Command
