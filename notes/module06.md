@@ -452,7 +452,7 @@ For banking, financial services and insurance, this module's features map direct
 
 **Lab: Deploy the sample API to AWS Elastic Beanstalk from a workflow**
 
-Your trainer will say which repository and which cloud account you use. The lab assumes the course's .NET sample repository: solution `Demoappaz204.sln`, project `Demoappaz204/Demoappaz204.csproj`, default branch `master`. The outline names AWS Elastic Beanstalk. If your class deploys to Azure App Service instead, read the box at the end of this section: the structure of the lab is the same.
+Your trainer will say which repository and reach out to your Admin for AWS/Azure Credentials. The lab assumes the course's .NET sample repository: solution `Demoappaz204.sln`, project `Demoappaz204/Demoappaz204.csproj`, default branch `master`. The outline names AWS Elastic Beanstalk. If your class deploys to Azure App Service instead, read the box at the end of this section: the structure of the lab is the same.
 
 **What you will build**
 
