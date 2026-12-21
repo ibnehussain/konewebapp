@@ -1,0 +1,35 @@
+name: Module 07 - Reusable workflow demo
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Call the shared build workflow
+    uses: ./.github/workflows/reusable-dotnet-build.yml
+    with:
+      solution: Demoappaz204.sln
+      dotnet-version: '8.0.x'
+      configuration: Release
+
+  report:
+    name: Report the build output
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Show the build duration
+        env:
+          BUILD_DURATION: ${{ needs.build.outputs.duration-seconds }}
+        run: echo "Restore, build and test took ${BUILD_DURATION} seconds"

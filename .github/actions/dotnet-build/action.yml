@@ -1,0 +1,41 @@
+name: Build and test .NET solution
+description: Set up .NET, restore, build and test a solution
+
+inputs:
+  solution:
+    description: Path of the solution file
+    required: true
+  dotnet-version:
+    description: SDK version to install
+    required: false
+    default: '8.0.x'
+  configuration:
+    description: Build configuration
+    required: false
+    default: Release
+
+outputs:
+  duration-seconds:
+    description: Restore, build and test duration
+    value: ${{ steps.build.outputs.duration-seconds }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up .NET
+      uses: actions/setup-dotnet@v5
+      with:
+        dotnet-version: ${{ inputs.dotnet-version }}
+
+    - name: Restore, build and test
+      id: build
+      shell: bash
+      env:
+        SOLUTION: ${{ inputs.solution }}
+        CONFIGURATION: ${{ inputs.configuration }}
+      run: |
+        start=$(date +%s)
+        dotnet restore "$SOLUTION"
+        dotnet build "$SOLUTION" --configuration "$CONFIGURATION" --no-restore
+        dotnet test "$SOLUTION" --configuration "$CONFIGURATION" --no-build --no-build
+        printf 'duration-seconds=%s\n' "$(( $(date +%s) - start ))" >> "$GITHUB_OUTPUT"

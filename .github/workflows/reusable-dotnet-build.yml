@@ -1,0 +1,45 @@
+name: Reusable .NET build
+
+on:
+  workflow_call:
+    inputs:
+      solution:
+        description: Path of the solution file
+        type: string
+        required: true
+      dotnet-version:
+        description: SDK version to install
+        type: string
+        required: false
+        default: '8.0.x'
+      configuration:
+        description: Build configuration
+        type: string
+        required: false
+        default: Release
+    outputs:
+      duration-seconds:
+        description: Restore, build and test duration
+        value: ${{ jobs.build.outputs.duration-seconds }}
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Restore, build and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      duration-seconds: ${{ steps.build.outputs.duration-seconds }}
+    steps:
+      - name: Check out the caller's code
+        uses: actions/checkout@v7
+
+      - name: Build with the composite action
+        id: build
+        uses: ./.github/actions/dotnet-build
+        with:
+          solution: ${{ inputs.solution }}
+          dotnet-version: ${{ inputs.dotnet-version }}
+          configuration: ${{ inputs.configuration }}
