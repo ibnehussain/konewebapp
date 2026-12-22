@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: List the files        # a step that runs another command
-        run: ls -ls
+        run: ls -azhar
 
       - name: Display GitHub Actions environment variables # shows environment variables related to GitHub Actions
         run: printenv | grep GITHUB
