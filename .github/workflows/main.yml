@@ -24,7 +24,7 @@ jobs:
           configuration: 'Release'
 
       - name: Run CCustom action(Javscript)
-        uses: ./.github/actions/build
+        uses: ./.github/actions/dotbuild
 
 
       - name: Publish
