@@ -4,7 +4,7 @@ name: Hello Actions
 # 2. The event(s) that start the workflow
 on:
   push:
-    branches: [ main ]
+    branches: [ main]
   workflow_dispatch:        # also allow a manual run
 
 # 3. Jobs: each runs on its own runner
@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: List the files        # a step that runs another command
-        run: ls -lathobvwpsss
+        run: ls -ls
 
       - name: Display GitHub Actions environment variables # shows environment variables related to GitHub Actions
         run: printenv | grep GITHUB
