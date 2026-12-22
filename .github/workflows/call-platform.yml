@@ -1,0 +1,18 @@
+name: Call platform CI
+
+# Run manually from the Actions tab.
+on:
+  workflow_dispatch:
+
+# Grant the workflow token read access to repository contents.
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    # Call the reusable workflow from demo-platform at the v1 Git ref.
+    uses: ibnehussain/demo-platform/.github/workflows/dotnet-ci.yml@v1
+    with:
+      # Pass the solution and project paths expected by the reusable workflow.
+      solution: Demoappaz204.sln
+      project: Demoappaz204/Demoappaz204.csproj

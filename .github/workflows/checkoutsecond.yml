@@ -1,0 +1,30 @@
+name: Two repos
+
+# Run manually from the Actions tab.
+on:
+  workflow_dispatch:
+
+# Grant the workflow token read access to repository contents.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # Check out the repository containing this workflow into the workspace root.
+      - uses: actions/checkout@v7
+
+      # Check out the second repository's default branch into platform/.
+      # The default token must be able to read it; a private repository may
+      # require a separately configured token with access to that repository.
+      - uses: actions/checkout@v7
+        with:
+          repository: ibnehussain/demo-platform
+          path: platform
+          # Do not leave checkout credentials configured in the second repository.
+          persist-credentials: false
+
+      # List the second repository and its GitHub Actions workflows.
+      - run: ls platform
+      - run: ls platform/.github/workflows
